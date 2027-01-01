@@ -25,6 +25,26 @@ async function sha256(value) {
 }
 
 async function sendEmail(env, to, subject, text) {
+  if (env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": env.BREVO_API_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: JSON.stringify({
+        sender: { name: "Standards Update Monitor", email: env.BREVO_SENDER_EMAIL },
+        to: [{ email: to }],
+        subject,
+        textContent: text
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(`Brevo API error: ${JSON.stringify(result)}`);
+    return result;
+  }
+
   if (env.MAILJET_API_KEY && env.MAILJET_SECRET_KEY && env.MAILJET_SENDER_EMAIL) {
     const response = await fetch("https://api.mailjet.com/v3.1/send", {
       method: "POST",
@@ -47,26 +67,6 @@ async function sendEmail(env, to, subject, text) {
     if (!response.ok || (messageStatus && messageStatus !== "success")) {
       throw new Error(`Mailjet API error: ${JSON.stringify(result)}`);
     }
-    return result;
-  }
-
-  if (env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) {
-    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: {
-        "api-key": env.BREVO_API_KEY,
-        "Content-Type": "application/json",
-        Accept: "application/json"
-      },
-      body: JSON.stringify({
-        sender: { name: "Standards Update Monitor", email: env.BREVO_SENDER_EMAIL },
-        to: [{ email: to }],
-        subject,
-        textContent: text
-      })
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(`Brevo API error: ${JSON.stringify(result)}`);
     return result;
   }
 
